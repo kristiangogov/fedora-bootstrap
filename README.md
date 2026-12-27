@@ -4,6 +4,8 @@ Fedora post-installation setup from code. Pick what you want from a menu and Ans
 
 Written for Fedora 45 KDE, but should work with most other spins as well.
 
+<img src="https://i.imgur.com/27W3BAw.png" alt=""/>
+
 ## Test in isolated environment (requires docker)
 
 ```bash
