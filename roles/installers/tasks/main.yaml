@@ -1,0 +1,22 @@
+---
+- name: Create ~/.local/bin
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin"
+    state: directory
+    mode: "0755"
+
+- name: Run install commands
+  ansible.builtin.shell:
+    cmd: |
+      set -eo pipefail
+      if command -v {{ item.key }} >/dev/null; then exit 0; fi
+      {{ item.value }}
+      echo SETUP_INSTALLED
+    executable: /bin/bash
+  environment:
+    PATH: "{{ ansible_facts['env']['HOME'] }}/.local/bin:{{ ansible_facts['env']['HOME'] }}/.cargo/bin:{{ ansible_facts['env']['PATH'] }}"
+  register: installers_run
+  changed_when: "'SETUP_INSTALLED' in installers_run.stdout"
+  loop: "{{ script_apps | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

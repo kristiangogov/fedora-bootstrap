@@ -1,0 +1,29 @@
+---
+
+# essentials_packages:
+# - git
+# - curl
+# - tmux
+
+# vendor_repos:
+# - name: code
+#   file: vscode
+#   baseurl: https://packages.microsoft.com/yumrepos/vscode
+#   gpgkey: https://packages.microsoft.com/keys/microsoft.asc
+
+# apps_dnf_packages:
+# - htop
+# - code
+
+# apps_flatpaks:
+# - com.obsproject.Studio
+
+# script_apps:
+#   uv: curl -LsSf https://astral.sh/uv/install.sh | UV_NO_MODIFY_PATH=1 sh
+
+# system_enabled_services:
+# - snapper-timeline.timer
+# - snapper-cleanup.timer
+
+# system_disabled_services:
+# - NetworkManager-wait-online.service

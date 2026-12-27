@@ -1,0 +1,21 @@
+---
+- name: Install DNF apps
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ apps_dnf_packages }}"
+    state: present
+
+- name: Install Flatpak apps
+  when: apps_flatpaks | length > 0
+  block:
+  - name: Set up Flathub
+    ansible.builtin.import_role:
+      name: repos
+      tasks_from: flathub
+
+  - name: Install from Flathub
+    become: true
+    community.general.flatpak:
+      name: "{{ apps_flatpaks }}"
+      remote: flathub
+      state: present

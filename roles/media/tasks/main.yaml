@@ -1,0 +1,57 @@
+---
+- name: Gather installed packages
+  ansible.builtin.package_facts:
+
+
+- name: Check for RPM Fusion
+  ansible.builtin.command: rpm -q rpmfusion-free-release
+  register: media_rpmfusion
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Require RPM Fusion
+  ansible.builtin.assert:
+    that: media_rpmfusion.rc == 0
+    fail_msg: RPM Fusion is missing. Run the repos role first.
+
+- name: Swap ffmpeg-free for full ffmpeg
+  become: true
+  ansible.builtin.dnf:
+    name: ffmpeg
+    state: present
+    allowerasing: true
+
+- name: Install multimedia packages
+  become: true
+  ansible.builtin.dnf:
+    name: "@sound-and-video"
+    state: present
+    install_weak_deps: false
+    exclude:
+    - PackageKit-gstreamer-plugin
+
+- name: List enabled repos
+  ansible.builtin.command: dnf repo list --enabled
+  register: multimedia_repos
+  changed_when: false
+  check_mode: false
+
+- name: Enable the Cisco OpenH264 repo
+  when: "'fedora-cisco-openh264' not in multimedia_repos.stdout"
+  become: true
+  ansible.builtin.command: dnf config-manager setopt fedora-cisco-openh264.enabled=1
+  changed_when: true
+
+- name: Install OpenH264 and VA-API packages
+  become: true
+  ansible.builtin.dnf:
+    name:
+    - openh264
+    - gstreamer1-plugin-openh264
+    - mozilla-openh264
+    - ffmpeg-libs
+    - libva
+    - libva-utils
+    state: present
+    update_cache: true

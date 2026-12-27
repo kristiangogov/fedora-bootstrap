@@ -1,0 +1,12 @@
+---
+- name: Workstation setup
+  hosts: localhost
+  roles:
+  - { role: repos, tags: [ repos ] }
+  - { role: update, tags: [ update ] }
+  - { role: system, tags: [ system ] }
+  - { role: essentials, tags: [ essentials ] }
+  - { role: media, tags: [ media ] }
+  - { role: apps, tags: [ apps ] }
+  - { role: installers, tags: [ installers ] }
+  - { role: fonts, tags: [ fonts ] }

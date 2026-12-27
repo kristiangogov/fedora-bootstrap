@@ -1,0 +1,6 @@
+---
+- name: Install essentials packages
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ essentials_packages | default([], true) }}"
+    state: present

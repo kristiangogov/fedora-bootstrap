@@ -1,0 +1,48 @@
+---
+- name: Install RPM Fusion signing keys
+  become: true
+  ansible.builtin.dnf:
+    name: distribution-gpg-keys
+    state: present
+
+- name: Import RPM Fusion keys
+  become: true
+  ansible.builtin.rpm_key:
+    key: "/usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-{{ item }}-fedora-2020"
+    state: present
+  loop: [ free, nonfree ]
+
+- name: Enable RPM Fusion
+  become: true
+  ansible.builtin.dnf:
+    name: "https://mirrors.rpmfusion.org/{{ item }}/fedora/rpmfusion-{{ item }}-release-{{ ansible_facts['distribution_major_version'] }}.noarch.rpm"
+    state: present
+  loop: [ free, nonfree ]
+
+- name: Install RPM Fusion AppStream data
+  become: true
+  ansible.builtin.dnf:
+    name:
+    - rpmfusion-free-appstream-data
+    - rpmfusion-nonfree-appstream-data
+    state: present
+
+- name: Set up Flathub
+  ansible.builtin.import_tasks: flathub.yaml
+
+- name: Import vendor keys
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ item.gpgkey }}"
+  loop: "{{ vendor_repos | default([]) }}"
+
+- name: Add vendor repos
+  become: true
+  ansible.builtin.yum_repository:
+    name: "{{ item.name }}"
+    file: "{{ item.file | default(item.name) }}"
+    description: "{{ item.name }}"
+    baseurl: "{{ item.baseurl }}"
+    gpgkey: "{{ item.gpgkey }}"
+    gpgcheck: true
+  loop: "{{ vendor_repos | default([]) }}"

@@ -1,0 +1,27 @@
+---
+# Public defaults. Override in local.yaml (gitignored).
+essentials_packages:
+- git
+- jq
+
+apps_dnf_packages:
+- htop
+
+apps_flatpaks:
+- org.mozilla.firefox
+
+fonts_packages:
+- fira-code-fonts
+- jetbrains-mono-fonts
+
+system_hostname: "" # empty keeps the current name
+system_firmware_update: false # true applies firmware updates
+
+flathub_subset: "" # "", verified, floss or verified_floss
+flatpak_remove_fedora_remote: true
+
+# <command it installs>: <install command>. Runs as your user, without sudo.
+script_apps:
+  # uv: curl -LsSf https://astral.sh/uv/install.sh | UV_NO_MODIFY_PATH=1 sh
+  # rustup: curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
+  starship: curl -sSf https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"

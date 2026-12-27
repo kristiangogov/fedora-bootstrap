@@ -1,0 +1,6 @@
+---
+- name: Install fonts packages
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ fonts_packages }}"
+    state: present

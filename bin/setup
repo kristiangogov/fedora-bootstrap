@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Usage: setup [--all | role,role] [-- ansible-playbook args]
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+
+roles=(repos update system essentials media apps installers fonts)
+state="${XDG_STATE_HOME:-$HOME/.local/state}/setup/selected"
+
+tags=""
+if [[ ${1:-} == --all ]]; then
+  tags=$(IFS=,; echo "${roles[*]}")
+  shift
+elif [[ -n ${1:-} && $1 != -* ]]; then
+  tags=$1
+  shift
+fi
+[[ ${1:-} == -- ]] && shift
+
+if [[ -z $tags ]]; then
+  previous=""
+  [[ -f $state ]] && previous=$(<"$state")
+  choice=$(gum choose --no-limit --header "Space: select, Enter: apply" \
+    --selected="$previous" "${roles[@]}") || exit 0
+  [[ -n $choice ]] || exit 0
+  tags=$(paste -sd, <<<"$choice")
+  mkdir -p "$(dirname "$state")"
+  echo "$tags" >"$state"
+fi
+
+# Reject typos: an unknown tag would otherwise run nothing and exit 0.
+IFS=, read -ra selected <<<"$tags"
+for tag in "${selected[@]}"; do
+  [[ " ${roles[*]} " == *" $tag "* ]] || { echo "Unknown role: $tag" >&2; exit 1; }
+done
+
+extra=()
+[[ -f group_vars/local.yaml ]] && extra=(-e @group_vars/local.yaml)
+
+snapshot() {
+  {
+    dnf repoquery --userinstalled --qf '%{name}\n' | sed 's/^/rpm /'
+    flatpak list --app --columns=application 2>/dev/null | sed 's/^/flatpak /' || true
+    find "$HOME/.local/bin" "$HOME/.cargo/bin" /usr/local/bin \
+      -mindepth 1 -maxdepth 1 2>/dev/null | sed 's/^/bin /' || true
+  } | sort -u
+}
+
+before=$(snapshot)
+rc=0
+ansible-playbook site.yaml --tags "$tags" --ask-become-pass "${extra[@]}" "$@" || rc=$?
+
+report="$(dirname "$state")/last-run.txt"
+mkdir -p "$(dirname "$report")"
+diff <(echo "$before") <(snapshot) | sed -n 's/^> /+ /p; s/^< /- /p' >"$report" || true
+
+echo
+echo "Added (+) and removed (-), saved to $report:"
+if [[ -s $report ]]; then cat "$report"; else echo "nothing"; fi
+exit "$rc"

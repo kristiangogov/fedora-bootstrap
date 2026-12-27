@@ -1,0 +1,35 @@
+---
+- name: Install flatpak
+  become: true
+  ansible.builtin.dnf:
+    name: flatpak
+    state: present
+
+- name: Remove the Fedora Flatpak remote
+  when: flatpak_remove_fedora_remote | bool
+  become: true
+  community.general.flatpak_remote:
+    name: fedora
+    state: absent
+
+- name: Add Flathub remote
+  become: true
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    state: present
+
+- name: Read Flathub settings
+  ansible.builtin.command: flatpak remotes --system --columns=name,subset,filter
+  register: repos_remotes
+  changed_when: false
+  check_mode: false
+
+- name: Set Flathub subset and drop any filter
+  become: true
+  ansible.builtin.command: >-
+    flatpak remote-modify --system --no-filter --subset={{ flathub_subset }} flathub
+  # flatpak prints "-" for an unset column
+  when: >-
+    ['flathub', flathub_subset or '-', '-'] not in (repos_remotes.stdout_lines | map('split') | list)
+  changed_when: true
