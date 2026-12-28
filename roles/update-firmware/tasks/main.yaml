@@ -1,10 +1,4 @@
 ---
-- name: Set hostname
-  when: system_hostname | length > 0
-  become: true
-  ansible.builtin.hostname:
-    name: "{{ system_hostname }}"
-
 - name: Install fwupd
   become: true
   ansible.builtin.dnf:

@@ -4,9 +4,9 @@
   roles:
   - { role: repos, tags: [ repos ] }
   - { role: update, tags: [ update ] }
-  - { role: system, tags: [ system ] }
-  - { role: essentials, tags: [ essentials ] }
-  - { role: media, tags: [ media ] }
-  - { role: apps, tags: [ apps ] }
+  - { role: update-firmware, tags: [ update-firmware ] }
+  - { role: hostname, tags: [ hostname ] }
+  - { role: packages, tags: [packages] }
   - { role: installers, tags: [ installers ] }
+  - { role: media, tags: [ media ] }
   - { role: fonts, tags: [ fonts ] }

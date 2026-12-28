@@ -3,7 +3,24 @@
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 
-roles=(repos update system essentials media apps installers fonts)
+if ! command -v ansible-playbook >/dev/null || ! command -v gum >/dev/null; then
+  echo "First run: installing ansible and gum..."
+  sudo -v
+  log=$(mktemp)
+  if ! {
+    sudo dnf install -y ansible gum git &&
+      ansible-galaxy collection install -r requirements.yaml
+  } >"$log" 2>&1; then
+    cat "$log" >&2
+    exit 1
+  fi
+  rm -f "$log"
+fi
+
+# site.yaml is the only role list. Each line must look like:
+#   - { role: name, tags: [name] }
+mapfile -t roles < <(sed -n 's/^ *- *{ *role: *\([a-z0-9_-]*\).*/\1/p' site.yaml)
+((${#roles[@]})) || { echo "No roles found in site.yaml" >&2; exit 1; }
 state="${XDG_STATE_HOME:-$HOME/.local/state}/setup/selected"
 
 tags=""
@@ -33,8 +50,12 @@ for tag in "${selected[@]}"; do
   [[ " ${roles[*]} " == *" $tag "* ]] || { echo "Unknown role: $tag" >&2; exit 1; }
 done
 
-extra=()
-[[ -f group_vars/local.yaml ]] && extra=(-e @group_vars/local.yaml)
+if [[ ! -f group_vars/local.yaml ]]; then
+  cp group_vars/local.example.yaml group_vars/local.yaml
+  echo "Created group_vars/local.yaml. Review it, then run setup again."
+  exit 0
+fi
+extra=(-e @group_vars/local.yaml)
 
 snapshot() {
   {

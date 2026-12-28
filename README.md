@@ -1,12 +1,11 @@
 # Fedora Bootstrap
 
-Fedora post-installation setup from code. Pick what you want from a menu and Ansible does the rest.
+Fedora post-installation setup from code. Add everything you need installed in `group_vars/local.yaml`, 
+start the app with `./bin/setup`, interactively select from the menus and Ansible does the rest for you.
 
 Written for Fedora 45 KDE, but should work with most other spins as well.
 
-<img src="https://i.imgur.com/27W3BAw.png" alt=""/>
-
-## Test in isolated environment (requires docker)
+## Test in an isolated environment (requires docker)
 
 ```bash
 docker run -it --rm --name fed-test registry.fedoraproject.org/fedora:latest
@@ -14,32 +13,32 @@ docker run -it --rm --name fed-test registry.fedoraproject.org/fedora:latest
 sudo dnf install git -y
 git clone https://github.com/kristiangogov/fedora-bootstrap.git
 cd fedora-bootstrap
-./bootstrap.sh
-./bin/setup # system (firmware) can't be ran for obvious reasons ;)
-eval "$(starship init bash)"
+./bin/setup   # first run: installs ansible and gum, creates group_vars/local.yaml if not present
+# edit group_vars/local.yaml to your desired setup
 ```
+
+Flatpak apps and services and update-firmware may fail in a container.
 
 ## Quick start
 
 ```bash
 git clone https://github.com/kristiangogov/fedora-bootstrap.git
 cd fedora-bootstrap
-./bootstrap.sh    # installs ansible, gum, git and Ansible collections
-cp group_vars/local.example.yaml group_vars/local.yaml # optional
-./bin/setup
+./bin/setup   # first run: installs ansible and gum, creates group_vars/local.yaml if not present
+# edit group_vars/local.yaml to your desired setup
 ```
 
-Move with the arrow keys, select with Space, confirm with Enter, then type your sudo password.
+Move with the arrow keys, select with X, confirm with Enter, then type your sudo password.
 
-**Read `group_vars/` before running.** The example installs third-party software, and `script_apps` runs remote install scripts as your user.
+**Read `group_vars/local.yaml` before the second run.** The example installs third-party software, and `script_apps` runs remote install scripts as your user.
 
 ## Usage
 
 ```bash
-./bin/setup                      # menu
-./bin/setup repos,apps           # selected roles
-./bin/setup --all                # everything
-./bin/setup apps -- --check      # dry run (command and shell tasks are skipped)
+./bin/setup                        # menu
+./bin/setup repos,packages         # selected roles
+./bin/setup --all                  # everything
+./bin/setup packages -- --check    # dry run (command and shell tasks are skipped)
 ```
 
 Roles always run in the order listed below. A dry run can fail on a fresh system when a task depends on something not yet installed.
@@ -50,30 +49,27 @@ Roles always run in the order listed below. A dry run can fail on a fresh system
 |---|---|
 | `repos` | RPM Fusion, vendor repos, Flathub. **Removes the Fedora Flatpak remote** by default |
 | `update` | Upgrades all packages and reports if a reboot is needed |
-| `system` | Hostname, firmware check, snapper, enable and disable services |
-| `essentials` | Base command-line packages |
-| `media` | Full ffmpeg and codecs. Needs `repos` first |
-| `apps` | DNF and Flatpak apps |
+| `update-firmware` | Firmware check, snapper, enable and disable services |
+| `hostname` | Changes the hostname, if specified in `local.yaml` |
+| `packages` | DNF packages and Flatpak apps |
 | `installers` | Apps that only ship an install script |
+| `media` | Full ffmpeg and codecs. Needs `repos` first |
 | `fonts` | Fonts |
 
 On a fresh install, include `repos` in your first run. GPU drivers are not handled.
 
+The menu is built from `site.yaml`. To add a role, create `roles/<name>/tasks/main.yaml` and add a line for it there.
+
 ## Configuration
 
-- `group_vars/all.yaml`: public defaults.
-- `group_vars/local.yaml`: your overrides.
-
-A key in `local.yaml` replaces the whole value from `all.yaml`; lists are not merged.
+All settings are in `group_vars/local.yaml`, which is gitignored. `group_vars/local.example.yaml` is the template. After pulling changes, copy over any new keys.
 
 ### Add software
 
 ```yaml
-apps_dnf_packages:
-  - htop
-
-apps_flatpaks:
-  - com.obsproject.Studio
+packages:
+  - htop                            # DNF
+  - flatpak:com.obsproject.Studio   # Flathub
 
 script_apps:
   # command name: install command

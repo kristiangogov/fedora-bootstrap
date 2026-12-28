@@ -1,0 +1,29 @@
+---
+- name: Split the package list
+  ansible.builtin.set_fact:
+    packages_dnf: "{{ packages | default([], true) | reject('match', 'flatpak:') | list }}"
+    packages_flatpak: >-
+      {{ packages | default([], true) | select('match', 'flatpak:')
+      | map('regex_replace', '^flatpak:', '') | list }}
+
+- name: Install DNF packages
+  when: packages_dnf | length > 0
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ packages_dnf }}"
+    state: present
+
+- name: Install Flatpak apps
+  when: packages_flatpak | length > 0
+  block:
+    - name: Set up Flathub
+      ansible.builtin.import_role:
+        name: repos
+        tasks_from: flathub
+
+    - name: Install from Flathub
+      become: true
+      community.general.flatpak:
+        name: "{{ packages_flatpak }}"
+        remote: flathub
+        state: present
