@@ -6,19 +6,22 @@ packages:
   - tmux
   - jq
   - htop
+  - niri
+  - noctalia
+  - flatpak:app.zen_browser.zen
   - flatpak:com.github.tchx84.Flatseal
 
 # <command it installs>: <install command>. Runs as your user, without sudo.
 script_apps:
   # uv: curl -LsSf https://astral.sh/uv/install.sh | UV_NO_MODIFY_PATH=1 sh
   # rustup: curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path
-  starship: curl -sSf https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
+  zed: curl -f https://zed.dev/install.sh | sh
 
 fonts_packages:
 - fira-code-fonts
 - jetbrains-mono-fonts
 
-system_hostname: "" # empty keeps the current name
+system_hostname: "skadi" # empty keeps the current name
 system_firmware_update: false # true applies firmware updates
 
 flathub_subset: "" # "", verified, floss or verified_floss
