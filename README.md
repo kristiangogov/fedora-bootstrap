@@ -3,7 +3,7 @@
 Fedora post-installation setup from code. Add everything you need installed in `group_vars/local.yaml`, 
 start the app with `./bin/setup`, interactively select from the menus and Ansible does the rest for you.
 
-Written for Fedora 45 KDE, but should work with most other spins as well.
+Written for Fedora 45 minimal niri and noctalia install, but should work with most spins as well.
 
 ## Test in an isolated environment (requires docker)
 
@@ -17,7 +17,7 @@ cd fedora-bootstrap
 # edit group_vars/local.yaml to your desired setup
 ```
 
-Flatpak apps and services and update-firmware may fail in a container.
+Flatpak apps, services and the `desktop` role may fail in a container.
 
 ## Quick start
 
@@ -49,20 +49,36 @@ Roles always run in the order listed below. A dry run can fail on a fresh system
 |---|---|
 | `repos` | RPM Fusion, vendor repos, Flathub. **Removes the Fedora Flatpak remote** by default |
 | `update` | Upgrades all packages and reports if a reboot is needed |
-| `update-firmware` | Firmware check, snapper, enable and disable services |
 | `hostname` | Changes the hostname, if specified in `local.yaml` |
 | `packages` | DNF packages and Flatpak apps |
 | `installers` | Apps that only ship an install script |
 | `media` | Full ffmpeg and codecs. Needs `repos` first |
 | `fonts` | Fonts |
+| `desktop` | greetd with the Noctalia greeter, the GTK file chooser portal, enables `greetd` and `tailscaled`, boots to the graphical target. Needs `packages` first |
 
 On a fresh install, include `repos` in your first run. GPU drivers are not handled.
 
 The menu is built from `site.yaml`. To add a role, create `roles/<name>/tasks/main.yaml` and add a line for it there.
 
+## Desktop (niri + Noctalia)
+
+The niri, Noctalia, Zed and Starship configs live in a separate dotfiles repo. Apply it after `packages` and before `desktop`:
+
+```bash
+./bin/setup repos,packages
+# apply your dotfiles
+./bin/setup desktop
+```
+
+The greeter appearance is synced only when its tmpfiles rule changes. After a theme change, rerun it by hand:
+
+```bash
+sudo env GREETER_USER=greetd noctalia-greeter-apply-appearance --setup-system
+```
+
 ## Configuration
 
-All settings are in `group_vars/local.yaml`, which is gitignored. `group_vars/local.example.yaml` is the template. After pulling changes, copy over any new keys.
+All settings are in `group_vars/local.yaml`.
 
 ### Add software
 
@@ -82,11 +98,6 @@ A `script_apps` entry is skipped if its command already exists. It must not prom
 
 Added and removed packages, Flatpak apps and binaries are listed and saved to `~/.local/state/setup/last-run.txt`.
 
-Snapper needs a config before its timers do anything:
-
-```bash
-sudo snapper -c root create-config /
-```
 
 ## Troubleshooting
 

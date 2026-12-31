@@ -1,0 +1,35 @@
+---
+- name: greetd config
+  become: true
+  copy: {src: greetd.toml, dest: /etc/greetd/config.toml, mode: "0644"}
+
+- name: greeter state dir rule
+  become: true
+  copy:
+    content: "d /var/lib/noctalia-greeter 0750 greetd greetd -\n"
+    dest: /etc/tmpfiles.d/noctalia-greeter.conf
+    mode: "0644"
+  register: greeter_tmpfiles
+
+- name: create dir and sync appearance
+  become: true
+  shell: |
+    systemd-tmpfiles --create noctalia-greeter.conf
+    GREETER_USER=greetd noctalia-greeter-apply-appearance --setup-system
+  when: greeter_tmpfiles.changed
+
+- name: enable services
+  become: true
+  systemd_service: {name: "{{ item }}", enabled: true}
+  loop: [greetd, tailscaled]
+
+- name: boot to graphical target
+  become: true
+  command: systemctl set-default graphical.target
+  changed_when: false
+
+- name: portal dir
+  file: {path: ~/.config/xdg-desktop-portal, state: directory, mode: "0755"}
+
+- name: portal config
+  copy: {src: niri-portals.conf, dest: ~/.config/xdg-desktop-portal/niri-portals.conf, mode: "0644"}
